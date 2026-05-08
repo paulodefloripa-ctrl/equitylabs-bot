@@ -365,6 +365,56 @@ bot.on('polling_error', (error) => {
     console.log('⚠️ Error de Telegram. El bot sigue funcionando...');
   }
 });
+// ============ NOTIFICACIONES AUTOMÁTICAS ============
+
+// Almacenar IDs de chats suscritos (en memoria)
+const suscripciones = new Set();
+
+// Endpoint secreto para que UptimeRobot dispare notificaciones
+app.get('/api/notify/reminder', async (req, res) => {
+  const secret = req.query.secret;
+  
+  // Verificar secreto (cambialo por algo más seguro si querés)
+  if (secret !== 'SION_SECRET_2026') {
+    return res.status(401).json({ error: 'No autorizado' });
+  }
+  
+  console.log('🔔 Disparando notificaciones automáticas...');
+  
+  const mensaje = `🔔 *Recordatorio automático de SION*\n\n📊 Revisá las métricas del proyecto\n📄 Generá el reporte diario\n🎯 Activá modo foco por 20 minutos\n\n💡 *Sugerencia:* Usá /ask para consultar a la IA`;
+  
+  for (const chatId of suscripciones) {
+    try {
+      await bot.sendMessage(chatId, mensaje, { parse_mode: 'Markdown' });
+      console.log(`✅ Notificación enviada a ${chatId}`);
+    } catch (err) {
+      console.error(`❌ Error enviando a ${chatId}:`, err.message);
+    }
+  }
+  
+  res.json({ success: true, message: `Notificaciones enviadas a ${suscripciones.size} chats` });
+});
+
+// Comando para suscribirse
+bot.onText(/\/suscribir/, async (msg) => {
+  const chatId = msg.chat.id;
+  suscripciones.add(chatId);
+  await bot.sendMessage(chatId, '✅ Te has suscrito a las notificaciones automáticas de SION.');
+});
+
+// Comando para desuscribirse
+bot.onText(/\/desuscribir/, async (msg) => {
+  const chatId = msg.chat.id;
+  suscripciones.delete(chatId);
+  await bot.sendMessage(chatId, '❌ Te has desuscrito de las notificaciones automáticas.');
+});
+
+// Comando para probar notificación manual
+bot.onText(/\/testnotify/, async (msg) => {
+  const chatId = msg.chat.id;
+  const mensaje = `🔔 *Notificación de prueba*\n\nSi ves esto, las notificaciones funcionan correctamente.`;
+  await bot.sendMessage(chatId, mensaje, { parse_mode: 'Markdown' });
+});
 
 // ============ INICIAR SERVIDOR ============
 app.listen(PORT, () => {
